@@ -34,10 +34,41 @@ jobs:
           echo "Original size: $(stat -c%s a320_cockpit_2.glb) bytes"
           echo "Optimized size: $(stat -c%s a320_cockpit_2_optimized.glb) bytes"
 
-      - name: Commit optimized model
+      - name: Inspect cockpit geometry and node positions
+        run: |
+          npm install --no-save @gltf-transform/core@4.2.1
+          cat > inspect.mjs <<'EOF'
+          import { NodeIO } from '@gltf-transform/core';
+          const doc = await new NodeIO().read('a320_cockpit_2.glb');
+          const rows = [];
+          for (const node of doc.getRoot().listNodes()) {
+            const mesh = node.getMesh();
+            if (!mesh) continue;
+            const matrix = node.getWorldMatrix();
+            for (let pi = 0; pi < mesh.listPrimitives().length; pi++) {
+              const pos = mesh.listPrimitives()[pi].getAttribute('POSITION');
+              if (!pos) continue;
+              const lo = pos.getMin(), hi = pos.getMax();
+              const pts = [];
+              for (const x of [lo[0], hi[0]]) for (const y of [lo[1], hi[1]]) for (const z of [lo[2], hi[2]]) {
+                pts.push([
+                  matrix[0]*x + matrix[4]*y + matrix[8]*z + matrix[12],
+                  matrix[1]*x + matrix[5]*y + matrix[9]*z + matrix[13],
+                  matrix[2]*x + matrix[6]*y + matrix[10]*z + matrix[14]
+                ]);
+              }
+              rows.push({node:node.getName(), mesh:mesh.getName(), primitive:pi, min:[0,1,2].map(k=>Math.min(...pts.map(p=>p[k]))), max:[0,1,2].map(k=>Math.max(...pts.map(p=>p[k]))), vertices:pos.getCount()});
+            }
+          }
+          await import('node:fs/promises').then(fs=>fs.writeFile('cockpit-geometry.json',JSON.stringify(rows,null,2)));
+          console.log('Inspected mesh primitives:', rows.length);
+          EOF
+          node inspect.mjs
+
+      - name: Commit optimized model and geometry report
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add a320_cockpit_2_optimized.glb
-          git commit -m "Add optimized A320 cockpit model" || echo "No changes to commit"
+          git add a320_cockpit_2_optimized.glb cockpit-geometry.json
+          git commit -m "Add optimized model and cockpit geometry report" || echo "No changes to commit"
           git push
