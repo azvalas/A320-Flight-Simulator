@@ -48,7 +48,7 @@ jobs:
             for (let pi = 0; pi < mesh.listPrimitives().length; pi++) {
               const pos = mesh.listPrimitives()[pi].getAttribute('POSITION');
               if (!pos) continue;
-              const lo = pos.getMin(), hi = pos.getMax();
+              const lo = pos.getMin([0,0,0]), hi = pos.getMax([0,0,0]);
               const pts = [];
               for (const x of [lo[0], hi[0]]) for (const y of [lo[1], hi[1]]) for (const z of [lo[2], hi[2]]) {
                 pts.push([
