@@ -1,5 +1,6 @@
 name: Optimize Boeing 757 cockpit model
 
+# Re-run optimization after the Boeing 757 release asset was uploaded.
 on:
   push:
     paths:
