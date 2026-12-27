@@ -1,4 +1,4 @@
-name: Optimize A320 cockpit model
+name: Optimize Boeing 757 cockpit model
 
 on:
   push:
@@ -23,23 +23,23 @@ jobs:
         with:
           node-version: 22
 
-      - name: Download original cockpit model
+      - name: Download Boeing 757 cockpit model
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download v0.1.0 --repo "${{ github.repository }}" --pattern "a320_cockpit_2.glb"
+        run: gh release download v0.1.0 --repo "${{ github.repository }}" --pattern "boeing_757-200_icelandair_cockpit.glb"
 
       - name: Optimize model for web delivery
         run: |
-          npx --yes @gltf-transform/cli@4.5.1 optimize a320_cockpit_2.glb a320_cockpit_2_optimized.glb --compress meshopt --texture-compress webp --texture-size 1024 --flatten false --join false --simplify false
-          echo "Original size: $(stat -c%s a320_cockpit_2.glb) bytes"
-          echo "Optimized size: $(stat -c%s a320_cockpit_2_optimized.glb) bytes"
+          npx --yes @gltf-transform/cli@4.5.1 optimize boeing_757-200_icelandair_cockpit.glb boeing_757_optimized.glb --compress meshopt --texture-compress webp --texture-size 1024 --flatten false --join false --simplify false
+          echo "Original size: $(stat -c%s boeing_757-200_icelandair_cockpit.glb) bytes"
+          echo "Optimized size: $(stat -c%s boeing_757_optimized.glb) bytes"
 
       - name: Inspect cockpit geometry and node positions
         run: |
           npm install --no-save @gltf-transform/core@4.2.1
           cat > inspect.mjs <<'EOF'
           import { NodeIO } from '@gltf-transform/core';
-          const doc = await new NodeIO().read('a320_cockpit_2.glb');
+          const doc = await new NodeIO().read('boeing_757-200_icelandair_cockpit.glb');
           const rows = [];
           for (const node of doc.getRoot().listNodes()) {
             const mesh = node.getMesh();
@@ -60,7 +60,7 @@ jobs:
               rows.push({node:node.getName(), mesh:mesh.getName(), primitive:pi, min:[0,1,2].map(k=>Math.min(...pts.map(p=>p[k]))), max:[0,1,2].map(k=>Math.max(...pts.map(p=>p[k]))), vertices:pos.getCount()});
             }
           }
-          await import('node:fs/promises').then(fs=>fs.writeFile('cockpit-geometry.json',JSON.stringify(rows,null,2)));
+          await import('node:fs/promises').then(fs=>fs.writeFile('boeing-757-geometry.json',JSON.stringify(rows,null,2)));
           console.log('Inspected mesh primitives:', rows.length);
           EOF
           node inspect.mjs
@@ -69,6 +69,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add a320_cockpit_2_optimized.glb cockpit-geometry.json
-          git commit -m "Add optimized model and cockpit geometry report" || echo "No changes to commit"
+          git add boeing_757_optimized.glb boeing-757-geometry.json
+          git commit -m "Add optimized Boeing 757 cockpit model and geometry report" || echo "No changes to commit"
           git push
